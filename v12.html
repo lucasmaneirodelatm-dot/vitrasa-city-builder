@@ -6,7 +6,6 @@
   <title>Vitrasa City Builder</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
-  <script src="/_sdk/element_sdk.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
   <style>
 html, body { height: 100%; margin: 0; overflow: hidden; }
@@ -204,27 +203,35 @@ body.light-mode ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); }
   </style>
   <style>body { box-sizing: border-box; }</style>
   <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="/_sdk/element_sdk.js" type="text/javascript"></script>
  </head>
  <body class="h-full">
-  <div id="app" class="h-full flex flex-col" style="width:100%;"><!-- Header -->
+  <div id="app" class="h-full flex flex-col" style="width:100%;">
+   <!-- Header -->
    <header class="flex items-center justify-between px-4 py-2 border-b border-white/5 flex-wrap gap-2" style="background:var(--surface);">
     <div class="flex items-center gap-3">
      <h1 id="gameTitle" class="font-display text-sm font-bold tracking-wider" style="color:var(--primary);">VITRASA CITY BUILDER</h1><span id="dayDisplay" class="text-xs opacity-60">Día 1</span>
     </div>
     <div class="flex items-center gap-4 flex-wrap">
-     <div class="stat-card flex items-center gap-1"><span>📊 Multas:</span> <span id="fineCount" class="font-bold">0/10</span>
+     <div class="stat-card flex items-center gap-1">
+      <span>📊 Multas:</span> <span id="fineCount" class="font-bold">0/10</span>
      </div>
-     <div class="stat-card flex items-center gap-1"><span>📈 Hoy:</span> <span id="todayStats" class="font-bold" style="color:#4ade80;">+0€</span>
+     <div class="stat-card flex items-center gap-1">
+      <span>📈 Hoy:</span> <span id="todayStats" class="font-bold" style="color:#4ade80;">+0€</span>
      </div>
-     <div class="stat-card flex items-center gap-2"><span style="color:#f5c542;">💰</span> <span id="moneyDisplay" class="font-display text-sm font-bold">100,000€</span>
+     <div class="stat-card flex items-center gap-2">
+      <span style="color:#f5c542;">💰</span> <span id="moneyDisplay" class="font-display text-sm font-bold">100,000€</span>
      </div>
-     <div class="stat-card flex items-center gap-2"><span>🚌</span> <span id="busCount" class="text-xs font-bold">0</span>
+     <div class="stat-card flex items-center gap-2">
+      <span>🚌</span> <span id="busCount" class="text-xs font-bold">0</span>
      </div>
-     <div class="stat-card flex items-center gap-2"><span>👥</span> <span id="passCount" class="text-xs font-bold">0</span>
+     <div class="stat-card flex items-center gap-2">
+      <span>👥</span> <span id="passCount" class="text-xs font-bold">0</span>
      </div><button id="speedBtn" class="toolbar-btn" style="background:rgba(255,255,255,0.06);" onclick="toggleSpeed()"> ⏩ <span id="speedLabel">x1</span> </button> <button id="themeBtn" class="toolbar-btn" style="background:rgba(255,255,255,0.06);" onclick="toggleTheme()"> 🌓 </button>
     </div>
    </header>
-   <div class="flex flex-1" style="height:0;"><!-- Left Toolbar -->
+   <div class="flex flex-1" style="height:0;">
+    <!-- Left Toolbar -->
     <aside class="flex flex-col gap-1 p-2 overflow-y-auto" style="width:160px; background:var(--surface); border-right:1px solid rgba(255,255,255,0.05);">
      <p class="text-[10px] uppercase tracking-widest opacity-40 mb-1 px-1">Carreteras</p><button class="toolbar-btn text-xs" data-tool="road-normal" onclick="setTool('road-normal')"> 🛣️ Normal <span class="ml-auto text-[10px] opacity-50">500€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-highway" onclick="setTool('road-highway')"> 🚗 Autopista <span class="ml-auto text-[10px] opacity-50">1K€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-alley" onclick="setTool('road-alley')"> 🏘️ Callejón <span class="ml-auto text-[10px] opacity-50">300€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-curve" onclick="setTool('road-curve')"> ↩️ Curva <span class="ml-auto text-[10px] opacity-50">800€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-ramp" onclick="setTool('road-ramp')"> 🔄 Rampa <span class="ml-auto text-[10px] opacity-50">1.2K€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-boulevard" onclick="setTool('road-boulevard')"> 🌳 Bulevar <span class="ml-auto text-[10px] opacity-50">1.5K€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-bikepath" onclick="setTool('road-bikepath')"> 🚴 Carril Bici <span class="ml-auto text-[10px] opacity-50">700€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-peatonal" onclick="setTool('road-peatonal')"> 👥 Peatonal <span class="ml-auto text-[10px] opacity-50">400€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-industrial" onclick="setTool('road-industrial')"> 🏭 Industrial <span class="ml-auto text-[10px] opacity-50">600€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-residential" onclick="setTool('road-residential')"> 🏠 Residencial <span class="ml-auto text-[10px] opacity-50">550€</span> </button>
      <div class="my-2 border-t border-white/5"></div>
@@ -1300,13 +1307,6 @@ function saveSettings() {
   state.strictness = newStrictness;
   state.congestionLevel = newCongestion;
 
-  window.elementSdk.setConfig({
-    semaforo_duration: newDuration,
-    max_fines: newMaxFines,
-    strictness: newStrictness,
-    congestion_level: newCongestion
-  });
-
   showToast('⚙️ Ajustes guardados');
   closeModal();
 }
@@ -1331,97 +1331,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { state.tool = null; state.routeCreating = null; setTool(null); renderGrid(); }
 });
 
-// ==================== ELEMENT SDK ====================
-const defaultConfig = {
-  game_title: 'VITRASA CITY BUILDER',
-  background_color: '#1a1e2e',
-  surface_color: '#252a3a',
-  text_color: '#e8eaf0',
-  primary_color: '#00c896',
-  secondary_color: '#3b82f6',
-  font_family: 'Orbitron',
-  font_size: 14,
-  semaforo_duration: 3,
-  max_fines: 10,
-  strictness: 100,
-  congestion_level: 5,
-  dark_mode: 'true'
-};
-
-function applyConfig(config) {
-  const bg = config.background_color || defaultConfig.background_color;
-  const sf = config.surface_color || defaultConfig.surface_color;
-  const tx = config.text_color || defaultConfig.text_color;
-  const pr = config.primary_color || defaultConfig.primary_color;
-  const sc = config.secondary_color || defaultConfig.secondary_color;
-  const ff = config.font_family || defaultConfig.font_family;
-  const fs = config.font_size || defaultConfig.font_size;
-  const sd = parseInt(config.semaforo_duration) || defaultConfig.semaforo_duration;
-  const mf = parseInt(config.max_fines) || defaultConfig.max_fines;
-  const strict = parseInt(config.strictness) || defaultConfig.strictness;
-  const cong = parseInt(config.congestion_level) || defaultConfig.congestion_level;
-  const dm = config.dark_mode === 'false' ? false : true;
-
-  document.documentElement.style.setProperty('--bg', bg);
-  document.documentElement.style.setProperty('--surface', sf);
-  document.documentElement.style.setProperty('--text', tx);
-  document.documentElement.style.setProperty('--primary', pr);
-  document.documentElement.style.setProperty('--secondary', sc);
-
-  document.body.style.color = tx;
-  document.body.style.background = bg;
-
-  const title = document.getElementById('gameTitle');
-  title.textContent = config.game_title || defaultConfig.game_title;
-  title.style.color = pr;
-  title.style.fontFamily = `${ff}, monospace`;
-  title.style.fontSize = `${fs}px`;
-
-  document.querySelectorAll('.font-display').forEach(el => {
-    el.style.fontFamily = `${ff}, monospace`;
-  });
-
-  state.semaforoConfig.duration = sd;
-  state.maxFines = mf;
-  state.strictness = strict;
-  state.congestionLevel = cong;
-  
-  if (state.darkMode !== dm) {
-    state.darkMode = dm;
-    const body = document.body;
-    if (state.darkMode) {
-      body.classList.remove('light-mode');
-    } else {
-      body.classList.add('light-mode');
-    }
-    renderGrid();
-  }
-}
-
-window.elementSdk.init({
-  defaultConfig,
-  onConfigChange: async (config) => applyConfig(config),
-  mapToCapabilities: (config) => ({
-    recolorables: [
-      { get: () => config.background_color || defaultConfig.background_color, set: v => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
-      { get: () => config.surface_color || defaultConfig.surface_color, set: v => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
-      { get: () => config.text_color || defaultConfig.text_color, set: v => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
-      { get: () => config.primary_color || defaultConfig.primary_color, set: v => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); } },
-      { get: () => config.secondary_color || defaultConfig.secondary_color, set: v => { config.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); } },
-    ],
-    borderables: [],
-    fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: v => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
-    fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: v => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } },
-  }),
-  mapToEditPanelValues: (config) => new Map([
-    ['game_title', config.game_title || defaultConfig.game_title],
-    ['semaforo_duration', (config.semaforo_duration || defaultConfig.semaforo_duration).toString()],
-    ['max_fines', (config.max_fines || defaultConfig.max_fines).toString()],
-    ['strictness', (config.strictness || defaultConfig.strictness).toString()],
-    ['dark_mode', config.dark_mode || defaultConfig.dark_mode],
-  ])
-});
-
 // ==================== START ====================
 const savedTheme = localStorage.getItem('vitrasa-theme');
 if (savedTheme === 'light') {
@@ -1433,5 +1342,5 @@ initGrid();
 startSim();
 lucide.createIcons();
 </script>
- <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ecc443323f4ecb0',t:'MTc3NjI2OTkwOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9eccc5ae34c0130c',t:'MTc3NjI3NTIxMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
