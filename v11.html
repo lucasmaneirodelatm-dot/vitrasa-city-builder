@@ -1,0 +1,1437 @@
+<!doctype html>
+<html lang="es" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vitrasa City Builder</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+html, body { height: 100%; margin: 0; overflow: hidden; }
+* { box-sizing: border-box; }
+
+:root {
+  --bg: #1a1e2e;
+  --surface: #252a3a;
+  --text: #e8eaf0;
+  --primary: #00c896;
+  --secondary: #3b82f6;
+  --road-base: #3a3f50;
+  --road-light: #4a5060;
+  --dark-mode: 1;
+}
+
+body { font-family: 'Source Sans 3', sans-serif; background: var(--bg); color: var(--text); }
+body.light-mode { --bg: #f5f5f5; --surface: #ffffff; --text: #1a1e2e; --primary: #00a86b; --secondary: #0066cc; --road-base: #999999; --road-light: #aaaaaa; }
+
+.font-display { font-family: 'Orbitron', monospace; }
+
+.grid-cell {
+  width: 48px; height: 48px;
+  border: 1px solid rgba(255,255,255,0.04);
+  cursor: pointer;
+  position: relative;
+  transition: background 0.1s;
+}
+body.light-mode .grid-cell { border-color: rgba(0,0,0,0.05); }
+.grid-cell:hover { background: rgba(0,200,150,0.12) !important; }
+
+.toolbar-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.15s;
+  display: flex; align-items: center; gap: 5px;
+  white-space: nowrap;
+}
+.toolbar-btn:hover { transform: translateY(-1px); }
+.toolbar-btn.active { border-color: var(--primary); background: rgba(0,200,150,0.15); }
+
+.panel {
+  background: var(--surface);
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+body.light-mode .panel { border-color: rgba(0,0,0,0.1); }
+
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--surface); border: 1px solid var(--primary);
+  padding: 10px 20px; border-radius: 10px; font-size: 13px;
+  z-index: 999; animation: fadeInUp 0.3s ease;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+}
+
+.stat-card {
+  background: rgba(255,255,255,0.04);
+  border-radius: 10px;
+  padding: 8px 12px;
+  text-align: center;
+}
+body.light-mode .stat-card { background: rgba(0,0,0,0.05); }
+
+/* Road styles */
+.road { background: var(--road-base); position: relative; }
+.road::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--road-light) 0%, var(--road-base) 50%, var(--road-light) 100%); opacity: 0.4; }
+
+.road-h::after, .road-v::after { content: ''; position: absolute; background: #f5c542; z-index: 2; }
+.road-h::after { width: 60%; height: 2px; top: 50%; left: 20%; transform: translateY(-50%); box-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+.road-v::after { height: 60%; width: 2px; left: 50%; top: 20%; transform: translateX(-50%); box-shadow: 2px 0 4px rgba(0,0,0,0.5); }
+.road-cross::after { content: ''; position: absolute; width: 60%; height: 2px; background: #f5c542; top: 50%; left: 20%; transform: translateY(-50%); z-index: 2; box-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+.road-cross::before { content: ''; position: absolute; height: 60%; width: 2px; background: #f5c542; left: 50%; top: 20%; transform: translateX(-50%); z-index: 2; box-shadow: 2px 0 4px rgba(0,0,0,0.5); }
+
+/* Highway - 2 carriles */
+.road-highway { background: linear-gradient(90deg, #4a5060 0%, #5a6070 40%, #fff8dc 40%, #fff8dc 42%, #5a6070 42%, #5a6070 100%); }
+.road-highway::before { content: ''; position: absolute; inset: 0; background: none !important; }
+.road-highway::after { content: ''; position: absolute; width: 100%; height: 100%; background: repeating-linear-gradient(90deg, transparent 0%, transparent 20%, rgba(255,255,255,0.3) 20%, rgba(255,255,255,0.3) 23%); top: 0; left: 0; z-index: 3; }
+
+.road-alley { background: linear-gradient(90deg, #2a2f40 0%, #3a3f50 50%, #2a2f40 100%); box-shadow: inset 0 0 12px rgba(0,0,0,0.8); }
+.road-alley::before { opacity: 0.6; }
+.road-alley::after { content: ''; position: absolute; width: 1px; height: 50%; background: #f5c542; left: 50%; top: 25%; transform: translateX(-50%); z-index: 2; }
+
+.road-curve { background: linear-gradient(135deg, #4a5060 0%, #3a3f50 100%); clip-path: polygon(0 0, 100% 0, 0 100%); }
+.road-curve::before { background: linear-gradient(135deg, #5a6070 0%, #2a2f40 100%); opacity: 0.5; }
+
+.road-ramp { background: linear-gradient(90deg, #3a3f50 0%, #5a6070 50%, #3a3f50 100%); }
+.road-ramp::after { content: '→'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; opacity: 0.4; color: #f5c542; z-index: 3; }
+
+.road-boulevard { background: linear-gradient(90deg, #4a5060 0%, #6a7080 35%, #2a3f4a 35%, #2a3f4a 65%, #6a7080 65%, #4a5060 100%); box-shadow: inset 0 2px 8px rgba(0,0,0,0.4); }
+.road-boulevard::before { opacity: 0.2; }
+
+.road-peatonal { background: linear-gradient(90deg, #4a5060 0%, #d4af37 35%, #e8c547 50%, #d4af37 65%, #4a5060 100%); }
+.road-peatonal::before { opacity: 0.3; }
+
+.road-industrial { background: linear-gradient(90deg, #3a3f50 0%, #5a6070 50%, #3a3f50 100%); box-shadow: inset 0 0 15px rgba(0,0,0,0.6); }
+.road-industrial::before { background: radial-gradient(circle at 20% 50%, rgba(255,255,255,0.1) 1px, transparent 1px); }
+
+.road-residential { background: linear-gradient(90deg, #4a5060 0%, #5a6070 50%, #4a5060 100%); box-shadow: inset 0 2px 4px rgba(255,255,255,0.08); }
+.road-residential::before { opacity: 0.15; }
+
+/* POI Styles */
+.poi-parking { background: linear-gradient(135deg, #9333ea 0%, #a855f7 100%); }
+.poi-gas { background: linear-gradient(135deg, #ea580c 0%, #fb923c 100%); }
+.poi-hospital { background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%); }
+.poi-park { background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%); }
+.poi-bikepath { background: linear-gradient(135deg, #0891b2 0%, #06b6d4 100%); }
+.poi-tolls { background: linear-gradient(135deg, #fbbf24 0%, #fcd34d 100%); }
+.poi-radar { background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%); }
+.poi-tourism { background: linear-gradient(135deg, #f97316 0%, #fb923c 100%); }
+
+.poi-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 20px;
+  font-weight: bold;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.semaforo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.semaforo span { width: 6px; height: 6px; border-radius: 50%; }
+
+.zebra { background: repeating-linear-gradient(90deg, #fff 0px, #fff 4px, var(--road-base) 4px, var(--road-base) 8px); }
+
+.parada-marker {
+  background: var(--primary);
+  color: #1a1e2e;
+  font-size: 8px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.signal-marker {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: bold;
+  border: 2px solid rgba(255,255,255,0.3);
+}
+
+.signal-stop { background: #f87171; }
+.signal-yield { background: #fb923c; }
+.signal-speed { background: #fbbf24; }
+
+.bus-marker {
+  position: absolute;
+  width: 20px; height: 12px;
+  background: var(--secondary);
+  border-radius: 3px;
+  z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 6px; font-weight: 900; color: #fff;
+  transition: left 0.8s linear, top 0.8s linear;
+}
+
+.route-dot {
+  position: absolute;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  opacity: 0.7;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+body.light-mode ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full flex flex-col" style="width:100%;"><!-- Header -->
+   <header class="flex items-center justify-between px-4 py-2 border-b border-white/5 flex-wrap gap-2" style="background:var(--surface);">
+    <div class="flex items-center gap-3">
+     <h1 id="gameTitle" class="font-display text-sm font-bold tracking-wider" style="color:var(--primary);">VITRASA CITY BUILDER</h1><span id="dayDisplay" class="text-xs opacity-60">Día 1</span>
+    </div>
+    <div class="flex items-center gap-4 flex-wrap">
+     <div class="stat-card flex items-center gap-1"><span>📊 Multas:</span> <span id="fineCount" class="font-bold">0/10</span>
+     </div>
+     <div class="stat-card flex items-center gap-1"><span>📈 Hoy:</span> <span id="todayStats" class="font-bold" style="color:#4ade80;">+0€</span>
+     </div>
+     <div class="stat-card flex items-center gap-2"><span style="color:#f5c542;">💰</span> <span id="moneyDisplay" class="font-display text-sm font-bold">100,000€</span>
+     </div>
+     <div class="stat-card flex items-center gap-2"><span>🚌</span> <span id="busCount" class="text-xs font-bold">0</span>
+     </div>
+     <div class="stat-card flex items-center gap-2"><span>👥</span> <span id="passCount" class="text-xs font-bold">0</span>
+     </div><button id="speedBtn" class="toolbar-btn" style="background:rgba(255,255,255,0.06);" onclick="toggleSpeed()"> ⏩ <span id="speedLabel">x1</span> </button> <button id="themeBtn" class="toolbar-btn" style="background:rgba(255,255,255,0.06);" onclick="toggleTheme()"> 🌓 </button>
+    </div>
+   </header>
+   <div class="flex flex-1" style="height:0;"><!-- Left Toolbar -->
+    <aside class="flex flex-col gap-1 p-2 overflow-y-auto" style="width:160px; background:var(--surface); border-right:1px solid rgba(255,255,255,0.05);">
+     <p class="text-[10px] uppercase tracking-widest opacity-40 mb-1 px-1">Carreteras</p><button class="toolbar-btn text-xs" data-tool="road-normal" onclick="setTool('road-normal')"> 🛣️ Normal <span class="ml-auto text-[10px] opacity-50">500€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-highway" onclick="setTool('road-highway')"> 🚗 Autopista <span class="ml-auto text-[10px] opacity-50">1K€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-alley" onclick="setTool('road-alley')"> 🏘️ Callejón <span class="ml-auto text-[10px] opacity-50">300€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-curve" onclick="setTool('road-curve')"> ↩️ Curva <span class="ml-auto text-[10px] opacity-50">800€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-ramp" onclick="setTool('road-ramp')"> 🔄 Rampa <span class="ml-auto text-[10px] opacity-50">1.2K€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-boulevard" onclick="setTool('road-boulevard')"> 🌳 Bulevar <span class="ml-auto text-[10px] opacity-50">1.5K€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-bikepath" onclick="setTool('road-bikepath')"> 🚴 Carril Bici <span class="ml-auto text-[10px] opacity-50">700€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-peatonal" onclick="setTool('road-peatonal')"> 👥 Peatonal <span class="ml-auto text-[10px] opacity-50">400€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-industrial" onclick="setTool('road-industrial')"> 🏭 Industrial <span class="ml-auto text-[10px] opacity-50">600€</span> </button> <button class="toolbar-btn text-xs" data-tool="road-residential" onclick="setTool('road-residential')"> 🏠 Residencial <span class="ml-auto text-[10px] opacity-50">550€</span> </button>
+     <div class="my-2 border-t border-white/5"></div>
+     <p class="text-[10px] uppercase tracking-widest opacity-40 mb-1 px-1">Elementos</p><button class="toolbar-btn text-xs" data-tool="semaforo" onclick="setTool('semaforo')"> 🚦 Semáforo <span class="ml-auto text-[10px] opacity-50">1.5K€</span> </button> <button class="toolbar-btn text-xs" data-tool="zebra" onclick="setTool('zebra')"> 🦓 P. Cebra <span class="ml-auto text-[10px] opacity-50">800€</span> </button> <button class="toolbar-btn text-xs" data-tool="signal" onclick="setTool('signal')"> ⛔ Señal <span class="ml-auto text-[10px] opacity-50">600€</span> </button> <button class="toolbar-btn text-xs" data-tool="signal-yield" onclick="setTool('signal-yield')"> ⚠️ Ceda <span class="ml-auto text-[10px] opacity-50">400€</span> </button> <button class="toolbar-btn text-xs" data-tool="signal-speed" onclick="setTool('signal-speed')"> 🚫 Límite <span class="ml-auto text-[10px] opacity-50">350€</span> </button> <button class="toolbar-btn text-xs" data-tool="parada" onclick="setTool('parada')"> 🚏 Parada <span class="ml-auto text-[10px] opacity-50">3K€</span> </button>
+     <div class="my-2 border-t border-white/5"></div>
+     <p class="text-[10px] uppercase tracking-widest opacity-40 mb-1 px-1">POIs</p><button class="toolbar-btn text-xs" data-tool="poi-parking" onclick="setTool('poi-parking')"> 🅿️ Parking <span class="ml-auto text-[10px] opacity-50">5K€</span> </button> <button class="toolbar-btn text-xs" data-tool="poi-gas" onclick="setTool('poi-gas')"> ⛽ Gasolinera <span class="ml-auto text-[10px] opacity-50">4K€</span> </button> <button class="toolbar-btn text-xs" data-tool="poi-hospital" onclick="setTool('poi-hospital')"> 🏥 Hospital <span class="ml-auto text-[10px] opacity-50">8K€</span> </button> <button class="toolbar-btn text-xs" data-tool="poi-park" onclick="setTool('poi-park')"> 🌳 Parque <span class="ml-auto text-[10px] opacity-50">3K€</span> </button> <button class="toolbar-btn text-xs" data-tool="poi-tolls" onclick="setTool('poi-tolls')"> 💳 Peaje <span class="ml-auto text-[10px] opacity-50">6K€</span> </button> <button class="toolbar-btn text-xs" data-tool="poi-radar" onclick="setTool('poi-radar')"> 📡 Radar <span class="ml-auto text-[10px] opacity-50">2.5K€</span> </button> <button class="toolbar-btn text-xs" data-tool="poi-tourism" onclick="setTool('poi-tourism')"> 🎡 Turismo <span class="ml-auto text-[10px] opacity-50">7K€</span> </button>
+     <div class="my-2 border-t border-white/5"></div>
+     <p class="text-[10px] uppercase tracking-widest opacity-40 mb-1 px-1">Gestión</p><button class="toolbar-btn text-xs" data-tool="route" onclick="setTool('route')"> 🗺️ Crear Ruta </button> <button class="toolbar-btn text-xs" onclick="openBuyBusModal()"> 🚌 Comprar Bus <span class="ml-auto text-[10px] opacity-50">25K€</span> </button> <button class="toolbar-btn text-xs" onclick="openRoutesPanel()"> 📋 Mis Líneas </button> <button class="toolbar-btn text-xs" onclick="openPOIsPanel()"> 🏢 Instalaciones </button> <button class="toolbar-btn text-xs" onclick="saveGame()"> 💾 Guardar </button> <button class="toolbar-btn text-xs" onclick="loadGame()"> 📂 Cargar </button> <button class="toolbar-btn text-xs" onclick="deleteGame()"> 🗑️ Borrar </button>
+     <div class="my-2 border-t border-white/5"></div>
+     <p class="text-[10px] uppercase tracking-widest opacity-40 mb-1 px-1">Configuración</p><button class="toolbar-btn text-xs" data-tool="demolish" onclick="setTool('demolish')"> 🔨 Demoler </button><button class="toolbar-btn text-xs" onclick="openSettingsModal()"> ⚙️ Ajustes </button>
+     <div class="text-[10px] opacity-50 px-1 leading-relaxed mt-2">
+      <p>💡 Coloca POIs para generar ingresos pasivos y atraer pasajeros.</p>
+      <p class="mt-1">💡 Más instalaciones = mejor ciudad y más demanda.</p>
+     </div>
+    </aside><!-- Grid Area -->
+    <main id="gridContainer" class="flex-1 overflow-auto flex items-start justify-start p-4" style="background: var(--bg); background-image: radial-gradient(rgba(255,255,255,0.02) 1px, transparent 1px); background-size: 48px 48px;">
+     <div id="grid" style="display:grid; gap:0;"></div>
+    </main><!-- Route info panel (hidden by default) -->
+    <aside id="routePanel" class="hidden flex-col gap-2 p-3 overflow-y-auto" style="width:220px; background:var(--surface); border-left:1px solid rgba(255,255,255,0.05);">
+     <div class="flex items-center justify-between">
+      <p class="font-display text-xs font-bold" style="color:var(--primary);">MIS LÍNEAS</p><button onclick="closeRoutesPanel()" class="opacity-50 hover:opacity-100 text-sm">✕</button>
+     </div>
+     <div id="routeList" class="flex flex-col gap-2"></div>
+    </aside><!-- POIs panel -->
+    <aside id="poisPanel" class="hidden flex-col gap-2 p-3 overflow-y-auto" style="width:240px; background:var(--surface); border-left:1px solid rgba(255,255,255,0.05);">
+     <div class="flex items-center justify-between">
+      <p class="font-display text-xs font-bold" style="color:var(--primary);">🏢 INSTALACIONES</p><button onclick="closePOIsPanel()" class="opacity-50 hover:opacity-100 text-sm">✕</button>
+     </div>
+     <div id="poisList" class="flex flex-col gap-2 text-[10px]">
+      <p class="opacity-40">Construye instalaciones para generar ingresos:</p>
+      <div class="panel p-2 border-l-2" style="border-left-color: #a855f7;">
+       <p class="font-bold">🅿️ Parking: +100€/día</p>
+       <p class="opacity-60 text-[9px]">Ingresos por estacionamiento</p>
+      </div>
+      <div class="panel p-2 border-l-2" style="border-left-color: #fb923c;">
+       <p class="font-bold">⛽ Gasolinera: +150€/día</p>
+       <p class="opacity-60 text-[9px]">Ingresos por combustible</p>
+      </div>
+      <div class="panel p-2 border-l-2" style="border-left-color: #22c55e;">
+       <p class="font-bold">🌳 Parque: +80€/día</p>
+       <p class="opacity-60 text-[9px]">Calidad de vida +1</p>
+      </div>
+      <div class="panel p-2 border-l-2" style="border-left-color: #fcd34d;">
+       <p class="font-bold">💳 Peaje: +200€/bus</p>
+       <p class="opacity-60 text-[9px]">Por cada bus que pasa</p>
+      </div>
+      <div class="panel p-2 border-l-2" style="border-left-color: #fb923c;">
+       <p class="font-bold">🎡 Turismo: +300€/día</p>
+       <p class="opacity-60 text-[9px]">Atrae muchos pasajeros</p>
+      </div>
+     </div>
+    </aside>
+   </div><!-- Status bar -->
+   <footer id="statusBar" class="text-[11px] px-4 py-1 opacity-50 border-t border-white/5" style="background:var(--surface);">
+    Selecciona una herramienta para empezar a construir
+   </footer>
+  </div><!-- Modals -->
+  <div id="modalContainer"></div>
+  <div id="toastContainer"></div>
+  <script>
+// ==================== GAME STATE ====================
+const GRID_W = 30, GRID_H = 20;
+const COSTS = { 
+  'road-normal': 500, 
+  'road-highway': 1000, 
+  'road-alley': 300, 
+  'road-curve': 800, 
+  'road-ramp': 1200, 
+  'road-boulevard': 1500,
+  'road-bikepath': 700,
+  'road-peatonal': 400,
+  'road-industrial': 600,
+  'road-residential': 550,
+  semaforo: 1500, 
+  zebra: 800, 
+  parada: 3000, 
+  bus: 25000, 
+  signal: 600,
+  'signal-yield': 400,
+  'signal-speed': 350,
+  'poi-parking': 5000,
+  'poi-gas': 4000,
+  'poi-hospital': 8000,
+  'poi-park': 3000,
+  'poi-tolls': 6000,
+  'poi-radar': 2500,
+  'poi-tourism': 7000
+};
+const ROUTE_COLORS = ['#f87171','#fb923c','#facc15','#4ade80','#38bdf8','#a78bfa','#f472b6','#e879f9'];
+const TRAFFIC_FINES = { 
+  runRedLight: 500, 
+  noYield: 300, 
+  speedingZone: 200 
+};
+const ROAD_SPEED = {
+  'road-normal': 1.0,
+  'road-highway': 1.5,
+  'road-alley': 0.5,
+  'road-curve': 0.6,
+  'road-ramp': 0.8,
+  'road-boulevard': 1.2,
+  'road-bikepath': 0.8,
+  'road-peatonal': 0.3,
+  'road-industrial': 0.9,
+  'road-residential': 0.7
+};
+
+const POI_INCOME = {
+  'poi-parking': 100,
+  'poi-gas': 150,
+  'poi-hospital': 0,
+  'poi-park': 80,
+  'poi-tolls': 200,
+  'poi-radar': 0,
+  'poi-tourism': 300
+};
+
+// ==================== TRAFFIC EVENTS ====================
+const TRAFFIC_EVENTS = [
+  { type: 'accident', severity: 'high', duration: 120, speedMultiplier: 0.1, fine: 200 },
+  { type: 'construction', severity: 'medium', duration: 180, speedMultiplier: 0.4, fine: 100 },
+  { type: 'congestion', severity: 'low', duration: 60, speedMultiplier: 0.6, fine: 0 },
+  { type: 'emergency', severity: 'high', duration: 90, speedMultiplier: 0.2, fine: 150 },
+  { type: 'event', severity: 'low', duration: 150, speedMultiplier: 0.5, fine: 50 }
+];
+
+const DEFAULT_STOP_NAMES = [
+  'Estación Central', 'Plaza Mayor', 'Hospital', 'Ayuntamiento',
+  'Mercado', 'Parque Central', 'Universidad', 'Aeropuerto',
+  'Policía', 'Bomberos', 'Biblioteca', 'Museo',
+  'Cine', 'Centro Comercial', 'Estadio', 'Playa',
+  'Montaña', 'Río', 'Puente', 'Torre',
+  'Castillo', 'Catedral', 'Monumento', 'Jardines',
+  'Terminal', 'Puerto', 'Fábrica', 'Granja'
+];
+
+let state = {
+  money: 100000,
+  day: 1,
+  speed: 1,
+  tool: null,
+  cells: {}, // "x,y" -> {type, subtype, dir, semaforoPhase, semaforoId}
+  pois: {}, // "x,y" -> {type, name, income, active}
+  routes: [], // [{id, name, color, stops:["x,y",...], buses:[], schedule:[]}]
+  buses: [], // [{id, routeId, currentStopIdx, progress, violations:[]}]
+  totalPassengers: 0,
+  routeCreating: null,
+  nextRouteId: 1,
+  nextBusId: 1,
+  semaforoConfig: { duration: 3, phase: 0, cycle: 0 },
+  totalFines: 0,
+  fineCount: 0,
+  maxFines: 10,
+  busViolations: {},
+  gameOver: false,
+  strictness: 100,
+  earnedToday: 0,
+  spentToday: 0,
+  signals: {}, // "x,y" -> {type: 'stop'|'yield'|'speed', active: true}
+  darkMode: true,
+  dayProgress: 0,
+  stopNames: [...DEFAULT_STOP_NAMES],
+  stopNameMap: {}, // "x,y" -> "name"
+  trafficEvents: {}, // "x,y" -> { type, timeLeft, speedMultiplier }
+  congestionLevel: 5,
+  weather: 'clear', // 'clear', 'rain', 'snow'
+  weekday: 1, // 1-7
+  hour: 6, // 0-23
+  peakHours: [7, 8, 17, 18, 19],
+  poiIncome: 0
+};
+
+// ==================== INIT ====================
+function initGrid() {
+  const grid = document.getElementById('grid');
+  grid.style.gridTemplateColumns = `repeat(${GRID_W}, 48px)`;
+  grid.style.gridTemplateRows = `repeat(${GRID_H}, 48px)`;
+  grid.innerHTML = '';
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < GRID_W; x++) {
+      const cell = document.createElement('div');
+      cell.className = 'grid-cell';
+      cell.dataset.x = x;
+      cell.dataset.y = y;
+      cell.addEventListener('mousedown', () => onCellClick(x, y));
+      cell.addEventListener('mouseenter', (e) => { 
+        if (e.buttons === 1 && (state.tool?.startsWith('road-') || state.tool?.startsWith('poi-') || state.tool === 'demolish')) onCellClick(x, y); 
+      });
+      grid.appendChild(cell);
+    }
+  }
+}
+
+function getCell(x, y) { return document.querySelector(`.grid-cell[data-x="${x}"][data-y="${y}"]`); }
+function key(x,y) { return `${x},${y}`; }
+
+// ==================== TOOLS ====================
+function setTool(t) {
+  if (state.gameOver) { showToast('🎮 Juego terminado. Recarga la página.'); return; }
+  if (state.tool === 'route' && state.routeCreating) {
+    if (t !== 'route') { finishRoute(); }
+  }
+  state.tool = t;
+  document.querySelectorAll('.toolbar-btn[data-tool]').forEach(b => {
+    b.classList.toggle('active', b.dataset.tool === t);
+  });
+
+  const roadMsgs = {
+    'road-normal': 'Normal - Dos sentidos (500€)',
+    'road-highway': 'Autopista - 2 carriles de alta velocidad (1.000€)',
+    'road-alley': 'Callejón - Estrecho y lento (300€)',
+    'road-curve': 'Curva - Giro a 45° (800€)',
+    'road-ramp': 'Rampa - Sentido único (1.200€)',
+    'road-boulevard': 'Bulevar - Ancho con separador (1.500€)',
+    'road-bikepath': 'Carril bici - Reduce congestión (700€)',
+    'road-peatonal': 'Peatonal - Solo para peatones (400€)',
+    'road-industrial': 'Industrial - Zona de carga (600€)',
+    'road-residential': 'Residencial - Baja velocidad (550€)',
+  };
+  
+  const poiMsgs = {
+    'poi-parking': 'Parking - +100€/día (5.000€)',
+    'poi-gas': 'Gasolinera - +150€/día (4.000€)',
+    'poi-hospital': 'Hospital - Emergencias (8.000€)',
+    'poi-park': 'Parque - +80€/día (3.000€)',
+    'poi-tolls': 'Peaje - +200€/bus (6.000€)',
+    'poi-radar': 'Radar de velocidad - Multas (2.500€)',
+    'poi-tourism': 'Atracción turística - +300€/día (7.000€)'
+  };
+  
+  const msgs = {
+    ...roadMsgs,
+    ...poiMsgs,
+    semaforo: 'Coloca semáforos en las calles (1.500€)',
+    zebra: 'Coloca pasos de cebra en las calles (800€)',
+    signal: 'Coloca señal STOP (600€)',
+    'signal-yield': 'Coloca señal CEDA EL PASO (400€)',
+    'signal-speed': 'Coloca límite de velocidad (350€)',
+    parada: 'Coloca paradas de Vitrasa en las calles (3.000€)',
+    demolish: 'Haz clic para demoler elementos',
+    route: state.routeCreating ? 'Haz clic en paradas para añadirlas a la ruta. Pulsa Intro para terminar.' : 'Haz clic en paradas para crear una nueva ruta'
+  };
+  setStatus((msgs[t] || 'Selecciona una herramienta') + (t.startsWith('road-') || t.startsWith('poi-') ? ' - Arrastra para colocar múltiples' : ''));
+}
+
+function onCellClick(x, y) {
+  const k = key(x,y);
+  const existing = state.cells[k];
+  const existingPOI = state.pois[k];
+  const hasSignal = state.signals[k];
+
+  if (state.tool?.startsWith('road-')) {
+    const roadType = state.tool;
+    if (existing || existingPOI) return;
+    if (!spend(COSTS[roadType])) return;
+    state.cells[k] = { type: 'road', subtype: roadType };
+    updateRoadDirections(x, y);
+  } else if (state.tool?.startsWith('poi-')) {
+    const poiType = state.tool;
+    if (existing || existingPOI) return;
+    if (!spend(COSTS[poiType])) return;
+    state.pois[k] = { type: poiType, income: POI_INCOME[poiType] || 0 };
+  } else {
+    switch(state.tool) {
+      case 'semaforo':
+        if (!existing || existing.type !== 'road') { showToast('Coloca semáforos sobre calles'); return; }
+        if (!spend(COSTS.semaforo)) return;
+        state.cells[k] = { type: 'semaforo', subtype: 'normal' };
+        break;
+      case 'zebra':
+        if (!existing || existing.type !== 'road') { showToast('Coloca pasos de cebra sobre calles'); return; }
+        if (!spend(COSTS.zebra)) return;
+        state.cells[k] = { type: 'zebra' };
+        break;
+      case 'signal':
+        if (!existing || (existing.type !== 'road' && existing.type !== 'semaforo' && existing.type !== 'zebra')) { showToast('Coloca señales sobre calles'); return; }
+        if (hasSignal) { showToast('Ya hay una señal aquí'); return; }
+        if (!spend(COSTS.signal)) return;
+        state.signals[k] = { type: 'stop' };
+        break;
+      case 'signal-yield':
+        if (!existing || (existing.type !== 'road' && existing.type !== 'semaforo' && existing.type !== 'zebra')) { showToast('Coloca señales sobre calles'); return; }
+        if (hasSignal) { showToast('Ya hay una señal aquí'); return; }
+        if (!spend(COSTS['signal-yield'])) return;
+        state.signals[k] = { type: 'yield' };
+        break;
+      case 'signal-speed':
+        if (!existing || (existing.type !== 'road' && existing.type !== 'semaforo' && existing.type !== 'zebra')) { showToast('Coloca señales sobre calles'); return; }
+        if (hasSignal) { showToast('Ya hay una señal aquí'); return; }
+        if (!spend(COSTS['signal-speed'])) return;
+        state.signals[k] = { type: 'speed' };
+        break;
+      case 'parada':
+        if (!existing || (existing.type !== 'road' && existing.type !== 'semaforo' && existing.type !== 'zebra')) { showToast('Coloca paradas sobre calles'); return; }
+        if (!spend(COSTS.parada)) return;
+        state.cells[k] = { type: 'parada' };
+        if (!state.stopNameMap[k]) {
+          const availableNames = state.stopNames.filter(n => !Object.values(state.stopNameMap).includes(n));
+          if (availableNames.length > 0) {
+            state.stopNameMap[k] = availableNames[0];
+          }
+        }
+        break;
+      case 'demolish':
+        if (!existing && !hasSignal && !existingPOI) return;
+        if (existing?.type === 'parada') {
+          state.routes.forEach(r => { r.stops = r.stops.filter(s => s !== k); });
+        }
+        if (existing) delete state.cells[k];
+        if (hasSignal) delete state.signals[k];
+        if (existingPOI) delete state.pois[k];
+        [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dx,dy]) => {
+          const nx = x+dx, ny = y+dy;
+          if (state.cells[key(nx,ny)]?.type === 'road') updateRoadDir(nx, ny);
+        });
+        break;
+      case 'route':
+        if (!existing || existing.type !== 'parada') { showToast('Selecciona una parada para la ruta'); return; }
+        if (!state.routeCreating) {
+          state.routeCreating = [k];
+          setStatus('Parada añadida. Haz clic en más paradas. Pulsa Intro para terminar.');
+        } else {
+          if (state.routeCreating.includes(k)) { showToast('Esta parada ya está en la ruta'); return; }
+          state.routeCreating.push(k);
+          setStatus(`${state.routeCreating.length} paradas. Pulsa Intro para terminar.`);
+        }
+        break;
+    }
+  }
+  renderGrid();
+  updateUI();
+}
+
+function updateRoadDirections(x, y) {
+  updateRoadDir(x, y);
+  [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dx,dy]) => {
+    const nx=x+dx, ny=y+dy;
+    const c = state.cells[key(nx,ny)];
+    if (c && c.type === 'road') updateRoadDir(nx, ny);
+  });
+}
+
+function updateRoadDir(x, y) {
+  const c = state.cells[key(x,y)];
+  if (!c || c.type !== 'road') return;
+  const hasN = isRoadLike(x,y-1), hasS = isRoadLike(x,y+1);
+  const hasW = isRoadLike(x-1,y), hasE = isRoadLike(x+1,y);
+  const h = hasW || hasE, v = hasN || hasS;
+  c.dir = (h && v) ? 'cross' : v ? 'v' : 'h';
+}
+
+function isRoadLike(x,y) {
+  const c = state.cells[key(x,y)];
+  return c && ['road','semaforo','zebra','parada'].includes(c.type);
+}
+
+function finishRoute() {
+  if (!state.routeCreating || state.routeCreating.length < 2) {
+    showToast('Necesitas al menos 2 paradas para crear una ruta');
+    state.routeCreating = null;
+    return;
+  }
+  const route = {
+    id: state.nextRouteId++,
+    name: `L${state.routes.length + 1}`,
+    color: ROUTE_COLORS[state.routes.length % ROUTE_COLORS.length],
+    stops: [...state.routeCreating],
+    buses: []
+  };
+  state.routes.push(route);
+  state.routeCreating = null;
+  showToast(`¡Línea ${route.name} creada con ${route.stops.length} paradas!`);
+  renderGrid();
+  updateUI();
+}
+
+// ==================== RENDERING ====================
+function renderGrid() {
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < GRID_W; x++) {
+      const cell = getCell(x, y);
+      const k = key(x,y);
+      const data = state.cells[k];
+      const poi = state.pois[k];
+      cell.className = 'grid-cell';
+      cell.innerHTML = '';
+      cell.style.background = '';
+
+      if (poi) {
+        cell.classList.add(poi.type);
+        const icons = {
+          'poi-parking': '🅿️',
+          'poi-gas': '⛽',
+          'poi-hospital': '🏥',
+          'poi-park': '🌳',
+          'poi-tolls': '💳',
+          'poi-radar': '📡',
+          'poi-tourism': '🎡'
+        };
+        const marker = document.createElement('div');
+        marker.className = 'poi-marker';
+        marker.textContent = icons[poi.type];
+        cell.appendChild(marker);
+        continue;
+      }
+
+      if (!data) continue;
+
+      switch(data.type) {
+        case 'road':
+          cell.classList.add('road');
+          const roadClass = `road-${data.subtype?.split('-')[1] || 'normal'}`;
+          if (data.dir) cell.classList.add(`road-${data.dir}`);
+          cell.classList.add(roadClass);
+          break;
+        case 'semaforo':
+          cell.classList.add('road');
+          const isRed = isSemaforoRed([x, y]);
+          const redLight = isRed ? '#f44' : '#999';
+          const greenLight = isRed ? '#999' : '#0c0';
+          cell.innerHTML = `<div class="semaforo"><span style="background:${redLight};"></span><span style="background:#fa0;"></span><span style="background:${greenLight};"></span></div>`;
+          break;
+        case 'zebra':
+          cell.innerHTML = `<div class="zebra" style="position:absolute;inset:0;opacity:0.6;"></div>`;
+          cell.classList.add('road');
+          break;
+        case 'parada':
+          cell.classList.add('road');
+          cell.innerHTML = `<div class="parada-marker" style="position:absolute;inset:6px;">V</div>`;
+          break;
+      }
+
+      if (data.type === 'parada') {
+        state.routes.forEach(r => {
+          if (r.stops.includes(k)) {
+            const dot = document.createElement('div');
+            dot.className = 'route-dot';
+            dot.style.background = r.color;
+            cell.appendChild(dot);
+          }
+        });
+        const stopName = state.stopNameMap[k];
+        if (stopName) {
+          const label = document.createElement('div');
+          label.style.position = 'absolute';
+          label.style.bottom = '-14px';
+          label.style.left = '50%';
+          label.style.transform = 'translateX(-50%)';
+          label.style.fontSize = '9px';
+          label.style.whiteSpace = 'nowrap';
+          label.style.opacity = '0.7';
+          label.textContent = stopName;
+          cell.appendChild(label);
+        }
+      }
+
+      const hasSignal = state.signals[k];
+      if (hasSignal) {
+        const sig = state.signals[k];
+        const icons = { stop: '⛔', yield: '⚠️', speed: '🚫' };
+        const classes = { stop: 'signal-stop', yield: 'signal-yield', speed: 'signal-speed' };
+        const marker = document.createElement('div');
+        marker.className = `signal-marker ${classes[sig.type]}`;
+        marker.textContent = icons[sig.type];
+        marker.style.top = '2px';
+        marker.style.right = '2px';
+        cell.appendChild(marker);
+      }
+
+      if (state.routeCreating?.includes(k)) {
+        cell.style.boxShadow = 'inset 0 0 0 2px var(--primary)';
+      }
+    }
+  }
+  renderBuses();
+}
+
+function renderBuses() {
+  document.querySelectorAll('.bus-marker').forEach(el => el.remove());
+  const gridContainer = document.getElementById('gridContainer');
+  const header = document.querySelector('header');
+  const sidebar = document.querySelector('aside');
+  
+  const headerHeight = header ? header.offsetHeight : 0;
+  const sidebarWidth = sidebar ? sidebar.offsetWidth : 0;
+  
+  state.buses.forEach(bus => {
+    const route = state.routes.find(r => r.id === bus.routeId);
+    if (!route || route.stops.length < 2) return;
+    
+    if (!bus.fullPath) return;
+    
+    const currentIdx = Math.min(bus.pathIndex, bus.fullPath.length - 1);
+    const from = bus.fullPath[currentIdx];
+    const to = bus.fullPath[Math.min(currentIdx + 1, bus.fullPath.length - 1)];
+
+    const px = from[0] + (to[0] - from[0]) * bus.progress;
+    const py = from[1] + (to[1] - from[1]) * bus.progress;
+
+    const el = document.createElement('div');
+    el.className = 'bus-marker';
+    el.style.position = 'fixed';
+    el.style.left = (sidebarWidth + 16 + px * 48 + 14) + 'px';
+    el.style.top = (headerHeight + 16 + py * 48 + 18) + 'px';
+    el.style.background = route.color;
+    el.textContent = route.name;
+    
+    const k = `${Math.floor(px)},${Math.floor(py)}`;
+    if (state.trafficEvents[k]) {
+      const event = state.trafficEvents[k];
+      const eventIcons = {
+        accident: '💥',
+        construction: '🏗️',
+        congestion: '🚗',
+        emergency: '🚑',
+        event: '🎪'
+      };
+      el.textContent = eventIcons[event.type];
+      el.style.boxShadow = `0 0 12px ${route.color}, inset 0 0 6px ${route.color}`;
+    }
+    
+    if (state.busViolations[bus.id]) {
+      el.style.boxShadow = '0 0 8px #f87171, inset 0 0 4px #f87171';
+      el.title = `⚠️ ${state.busViolations[bus.id]}`;
+    }
+    
+    gridContainer.appendChild(el);
+  });
+}
+
+// ==================== PATHFINDING ====================
+function findPath(fromStop, toStop) {
+  const from = fromStop.split(',').map(Number);
+  const to = toStop.split(',').map(Number);
+  const start = from.toString();
+  const end = to.toString();
+  
+  const queue = [[start, [from]]];
+  const visited = new Set([start]);
+  
+  while (queue.length > 0) {
+    const [current, path] = queue.shift();
+    const [cx, cy] = current.split(',').map(Number);
+    
+    if (current === end) return path;
+    
+    for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+      const nx = cx + dx, ny = cy + dy;
+      const next = `${nx},${ny}`;
+      
+      if (visited.has(next)) continue;
+      const cell = state.cells[next];
+      if (!cell || !['road','semaforo','zebra','parada'].includes(cell.type)) continue;
+      
+      visited.add(next);
+      queue.push([next, [...path, [nx, ny]]]);
+    }
+  }
+  return null;
+}
+
+function calculateBusPath(route) {
+  let fullPath = [];
+  for (let i = 0; i < route.stops.length; i++) {
+    const from = route.stops[i];
+    const to = route.stops[(i + 1) % route.stops.length];
+    const segment = findPath(from, to);
+    
+    if (!segment) continue;
+    
+    if (fullPath.length === 0) {
+      fullPath = segment;
+    } else {
+      fullPath.push(...segment.slice(1));
+    }
+  }
+  return fullPath;
+}
+
+// ==================== TRAFFIC RULES ====================
+function isSemaforoRed(position) {
+  const k = `${position[0]},${position[1]}`;
+  const cell = state.cells[k];
+  if (!cell || cell.type !== 'semaforo') return false;
+  
+  const cycleDuration = state.semaforoConfig.duration * 2;
+  const currentPhase = Math.floor(state.semaforoConfig.cycle) % cycleDuration;
+  return currentPhase >= state.semaforoConfig.duration;
+}
+
+function checkTrafficViolations(bus, nextPosition) {
+  const k = `${nextPosition[0]},${nextPosition[1]}`;
+  const cell = state.cells[k];
+  const signal = state.signals[k];
+  
+  if (!cell && !signal) return null;
+  
+  if (signal?.type === 'stop') {
+    if (!bus.lastStopSignal || bus.lastStopSignal !== k) {
+      bus.lastStopSignal = k;
+      const fine = Math.floor(TRAFFIC_FINES.runRedLight * state.strictness / 100);
+      return `Saltarse señal STOP — Multa: ${fine}€`;
+    }
+  }
+  
+  if (signal?.type === 'yield') {
+    if (Math.random() < 0.25 && (!bus.lastYieldSignal || bus.lastYieldSignal !== k)) {
+      bus.lastYieldSignal = k;
+      const fine = Math.floor(TRAFFIC_FINES.noYield * state.strictness / 100);
+      return `No ceder en señal de CEDA — Multa: ${fine}€`;
+    }
+  }
+  
+  if (signal?.type === 'speed') {
+    if (Math.random() < 0.15 && (!bus.lastSpeedZone || bus.lastSpeedZone !== k)) {
+      bus.lastSpeedZone = k;
+      const fine = Math.floor(TRAFFIC_FINES.speedingZone * state.strictness / 100);
+      return `Exceso de velocidad en zona limitada — Multa: ${fine}€`;
+    }
+  }
+  
+  if (cell?.type === 'semaforo' && isSemaforoRed(nextPosition)) {
+    if (!bus.lastSemaforoPos || bus.lastSemaforoPos !== k) {
+      bus.lastSemaforoPos = k;
+      const fine = Math.floor(TRAFFIC_FINES.runRedLight * state.strictness / 100);
+      return `Saltarse semáforo en rojo — Multa: ${fine}€`;
+    }
+  }
+  
+  if (cell?.type === 'zebra') {
+    if (Math.random() < 0.3) {
+      if (!bus.lastZebraPos || bus.lastZebraPos !== k) {
+        bus.lastZebraPos = k;
+        const fine = Math.floor(TRAFFIC_FINES.noYield * state.strictness / 100);
+        return `No ceder paso en paso de cebra — Multa: ${fine}€`;
+      }
+    }
+  }
+  
+  return null;
+}
+
+// ==================== ECONOMY & SIMULATION ====================
+let simInterval;
+function startSim() {
+  clearInterval(simInterval);
+  simInterval = setInterval(() => {
+    if (state.gameOver) return;
+    
+    state.semaforoConfig.cycle += 0.05 * state.speed;
+    
+    state.hour = (state.hour + 0.01 * state.speed) % 24;
+    if (state.hour < 0.01 * state.speed) {
+      state.weekday = (state.weekday % 7) + 1;
+    }
+    
+    Object.entries(state.trafficEvents).forEach(([k, event]) => {
+      event.timeLeft -= 0.05 * state.speed;
+      if (event.timeLeft <= 0) {
+        delete state.trafficEvents[k];
+      }
+    });
+    
+    if (Math.random() < (state.congestionLevel / 100) * 0.001) {
+      const randomPos = `${Math.floor(Math.random() * GRID_W)},${Math.floor(Math.random() * GRID_H)}`;
+      const randomEvent = TRAFFIC_EVENTS[Math.floor(Math.random() * TRAFFIC_EVENTS.length)];
+      if (state.cells[randomPos]?.type === 'road') {
+        state.trafficEvents[randomPos] = {
+          type: randomEvent.type,
+          timeLeft: randomEvent.duration,
+          speedMultiplier: randomEvent.speedMultiplier
+        };
+      }
+    }
+    
+    // POI income
+    state.poiIncome = 0;
+    Object.values(state.pois).forEach(poi => {
+      state.poiIncome += poi.income * 0.002 * state.speed;
+    });
+    state.money += state.poiIncome;
+    
+    state.buses.forEach(bus => {
+      const route = state.routes.find(r => r.id === bus.routeId);
+      if (!route || route.stops.length < 2) return;
+      
+      if (!bus.fullPath) {
+        bus.fullPath = calculateBusPath(route);
+        bus.pathIndex = 0;
+        bus.progress = 0;
+      }
+      
+      if (!bus.fullPath || bus.fullPath.length < 2) return;
+      
+      const currentPos = bus.fullPath[bus.pathIndex];
+      const nextPos = bus.fullPath[bus.pathIndex + 1] || currentPos;
+      
+      const violation = checkTrafficViolations(bus, nextPos);
+      if (violation) {
+        const fineAmount = parseInt(violation.match(/\d+/)[0]);
+        state.money -= fineAmount;
+        state.totalFines += fineAmount;
+        state.fineCount++;
+        state.busViolations[bus.id] = violation;
+        
+        if (state.fineCount >= state.maxFines) {
+          state.gameOver = true;
+          showToast(`🎮 GAME OVER — ¡Demasiadas multas! (${state.maxFines})`);
+          return;
+        }
+        
+        showToast(`🚨 ${violation}`);
+      } else {
+        delete state.busViolations[bus.id];
+      }
+      
+      let moveSpeed = 0.02 * state.speed;
+      
+      const k = `${nextPos[0]},${nextPos[1]}`;
+      const signal = state.signals[k];
+      const roadCell = state.cells[k];
+      const trafficEvent = state.trafficEvents[k];
+      
+      if (signal?.type === 'stop') moveSpeed *= 0.1;
+      if (signal?.type === 'yield') moveSpeed *= 0.4;
+      if (signal?.type === 'speed') moveSpeed *= 0.6;
+      
+      if (isSemaforoRed(nextPos)) moveSpeed *= 0.3;
+      
+      if (roadCell?.type === 'zebra') moveSpeed *= 0.5;
+      
+      if (trafficEvent) {
+        moveSpeed *= trafficEvent.speedMultiplier;
+      }
+      
+      const roadSpeed = ROAD_SPEED[roadCell?.subtype] || 1.0;
+      moveSpeed *= roadSpeed;
+      
+      if (state.weather === 'rain') moveSpeed *= 0.8;
+      if (state.weather === 'snow') moveSpeed *= 0.6;
+      
+      bus.progress += moveSpeed;
+      
+      if (bus.progress >= 1) {
+        bus.progress = 0;
+        bus.pathIndex++;
+        
+        const currentK = `${nextPos[0]},${nextPos[1]}`;
+        if (route.stops.includes(currentK)) {
+          let basePassengers = Math.floor(Math.random() * 5) + 1;
+          if (state.peakHours.includes(Math.floor(state.hour))) {
+            basePassengers = Math.floor(Math.random() * 10) + 5;
+          }
+          
+          // Tourism boost
+          const nearbyPOI = Object.entries(state.pois).filter(([pos, poi]) => {
+            const [px, py] = pos.split(',').map(Number);
+            const [cx, cy] = currentK.split(',').map(Number);
+            const dist = Math.abs(px - cx) + Math.abs(py - cy);
+            return dist <= 3 && poi.type === 'poi-tourism';
+          });
+          if (nearbyPOI.length > 0) {
+            basePassengers = Math.floor(basePassengers * 1.5);
+          }
+          
+          state.totalPassengers += basePassengers;
+          const earned = basePassengers * 50;
+          state.money += earned;
+          state.earnedToday += earned;
+        }
+        
+        if (bus.pathIndex >= bus.fullPath.length - 1) {
+          bus.pathIndex = 0;
+          bus.progress = 0;
+          bus.fullPath = null;
+        }
+      }
+    });
+
+    state.dayProgress = (state.dayProgress || 0) + (0.002 * state.speed);
+    if (state.dayProgress >= 1) {
+      state.dayProgress = 0;
+      state.day++;
+      const cost = state.buses.length * 200;
+      state.money -= cost;
+      state.spentToday += cost;
+      state.earnedToday = 0;
+      state.spentToday = 0;
+      
+      const weatherRoll = Math.random();
+      if (weatherRoll < 0.7) state.weather = 'clear';
+      else if (weatherRoll < 0.9) state.weather = 'rain';
+      else state.weather = 'snow';
+    }
+
+    renderBuses();
+    updateUI();
+  }, 50);
+}
+
+function toggleSpeed() {
+  const speeds = [1, 2, 5];
+  const idx = speeds.indexOf(state.speed);
+  state.speed = speeds[(idx + 1) % speeds.length];
+  document.getElementById('speedLabel').textContent = `x${state.speed}`;
+}
+
+function toggleTheme() {
+  state.darkMode = !state.darkMode;
+  const body = document.body;
+  if (state.darkMode) {
+    body.classList.remove('light-mode');
+    localStorage.setItem('vitrasa-theme', 'dark');
+  } else {
+    body.classList.add('light-mode');
+    localStorage.setItem('vitrasa-theme', 'light');
+  }
+  renderGrid();
+}
+
+function spend(amount) {
+  if (state.money < amount) { showToast('¡No tienes suficiente dinero!'); return false; }
+  state.money -= amount;
+  state.spentToday += amount;
+  return true;
+}
+
+function updateUI() {
+  document.getElementById('moneyDisplay').textContent = state.money.toLocaleString('es') + '€';
+  document.getElementById('dayDisplay').textContent = `Día ${state.day} · ${Math.floor(state.hour)}h`;
+  document.getElementById('busCount').textContent = state.buses.length;
+  document.getElementById('passCount').textContent = state.totalPassengers.toLocaleString('es');
+  document.getElementById('fineCount').textContent = `${state.fineCount}/${state.maxFines}`;
+
+  const netToday = state.earnedToday - state.spentToday;
+  const color = netToday < 0 ? '#f87171' : '#4ade80';
+  document.getElementById('todayStats').textContent = (netToday >= 0 ? '+' : '') + netToday + '€';
+  document.getElementById('todayStats').style.color = color;
+
+  if (state.money < 0) {
+    document.getElementById('moneyDisplay').style.color = '#f87171';
+  } else {
+    document.getElementById('moneyDisplay').style.color = '';
+  }
+
+  if (state.fineCount >= state.maxFines - 2) {
+    document.getElementById('fineCount').style.color = '#f87171';
+    document.getElementById('fineCount').style.fontSize = '12px';
+  } else {
+    document.getElementById('fineCount').style.color = '';
+    document.getElementById('fineCount').style.fontSize = '11px';
+  }
+}
+
+// ==================== SAVE/LOAD ====================
+function saveGame() {
+  const saveData = {
+    money: state.money,
+    day: state.day,
+    cells: state.cells,
+    pois: state.pois,
+    routes: state.routes,
+    buses: state.buses,
+    totalPassengers: state.totalPassengers,
+    fineCount: state.fineCount,
+    signals: state.signals,
+    semaforoConfig: state.semaforoConfig,
+    maxFines: state.maxFines,
+    strictness: state.strictness,
+    darkMode: state.darkMode,
+    nextRouteId: state.nextRouteId,
+    nextBusId: state.nextBusId
+  };
+  localStorage.setItem('vitrasa-save', JSON.stringify(saveData));
+  showToast('💾 Partida guardada');
+}
+
+function loadGame() {
+  const saveData = localStorage.getItem('vitrasa-save');
+  if (!saveData) {
+    showToast('❌ No hay partida guardada');
+    return;
+  }
+  
+  const data = JSON.parse(saveData);
+  state.money = data.money;
+  state.day = data.day;
+  state.cells = data.cells;
+  state.pois = data.pois || {};
+  state.routes = data.routes;
+  state.buses = data.buses;
+  state.totalPassengers = data.totalPassengers;
+  state.fineCount = data.fineCount;
+  state.signals = data.signals;
+  state.semaforoConfig = data.semaforoConfig;
+  state.maxFines = data.maxFines;
+  state.strictness = data.strictness;
+  state.nextRouteId = data.nextRouteId;
+  state.nextBusId = data.nextBusId;
+  
+  if (data.darkMode !== undefined) {
+    state.darkMode = data.darkMode;
+    const body = document.body;
+    if (state.darkMode) {
+      body.classList.remove('light-mode');
+    } else {
+      body.classList.add('light-mode');
+    }
+  }
+  
+  renderGrid();
+  updateUI();
+  showToast('📂 Partida cargada');
+}
+
+function deleteGame() {
+  localStorage.removeItem('vitrasa-save');
+  showToast('🗑️ Guardado borrado');
+}
+
+// ==================== MODALS ====================
+function openBuyBusModal() {
+  if (state.routes.length === 0) { showToast('Primero crea una ruta'); return; }
+  const container = document.getElementById('modalContainer');
+  let html = `<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="panel p-5" style="width:340px;">
+      <h2 class="font-display text-sm font-bold mb-3" style="color:var(--primary);">COMPRAR BUS — 25.000€</h2>
+      <p class="text-xs opacity-60 mb-3">Asigna el bus a una línea:</p>
+      <div class="flex flex-col gap-2">`;
+  state.routes.forEach(r => {
+    const busesOnRoute = state.buses.filter(b => b.routeId === r.id).length;
+    html += `<button onclick="buyBus(${r.id})" class="toolbar-btn justify-between" style="background:rgba(255,255,255,0.06);">
+      <span style="color:${r.color};">● ${r.name}</span>
+      <span class="text-[10px] opacity-50">${busesOnRoute} buses · ${r.stops.length} paradas</span>
+    </button>`;
+  });
+  html += `</div>
+      <button onclick="closeModal()" class="mt-3 text-xs opacity-50 hover:opacity-100">Cancelar</button>
+    </div></div>`;
+  container.innerHTML = html;
+}
+
+function buyBus(routeId) {
+  if (!spend(COSTS.bus)) return;
+  const route = state.routes.find(r => r.id === routeId);
+  
+  const firstStop = route.stops[0];
+  const [sx, sy] = firstStop.split(',').map(Number);
+  
+  state.buses.push({
+    id: state.nextBusId++,
+    routeId,
+    currentStopIdx: 0,
+    progress: 0,
+    pathIndex: 0,
+    fullPath: calculateBusPath(route),
+    lastSemaforoPos: null,
+    lastZebraPos: null,
+    lastStopSignal: null,
+    lastYieldSignal: null,
+    lastSpeedZone: null
+  });
+  showToast(`¡Bus asignado a la línea ${route.name}!`);
+  closeModal();
+  updateUI();
+}
+
+function closeModal() { document.getElementById('modalContainer').innerHTML = ''; }
+
+function openRoutesPanel() {
+  const panel = document.getElementById('routePanel');
+  panel.classList.remove('hidden');
+  panel.classList.add('flex');
+  const list = document.getElementById('routeList');
+  if (state.routes.length === 0) {
+    list.innerHTML = '<p class="text-xs opacity-40">No hay líneas creadas</p>';
+    return;
+  }
+  list.innerHTML = state.routes.map(r => {
+    const busCount = state.buses.filter(b => b.routeId === r.id).length;
+    return `<div class="panel p-3" style="border-left:3px solid ${r.color};">
+      <div class="flex items-center justify-between mb-1">
+        <span class="font-display text-xs font-bold" style="color:${r.color};">${r.name}</span>
+        <button onclick="deleteRoute(${r.id})" class="text-[10px] opacity-40 hover:opacity-100" title="Eliminar">🗑️</button>
+      </div>
+      <p class="text-[10px] opacity-50">${r.stops.length} paradas · ${busCount} buses</p>
+    </div>`;
+  }).join('');
+}
+
+function closeRoutesPanel() {
+  const panel = document.getElementById('routePanel');
+  panel.classList.add('hidden');
+  panel.classList.remove('flex');
+}
+
+function openPOIsPanel() {
+  const panel = document.getElementById('poisPanel');
+  panel.classList.remove('hidden');
+  panel.classList.add('flex');
+}
+
+function closePOIsPanel() {
+  const panel = document.getElementById('poisPanel');
+  panel.classList.add('hidden');
+  panel.classList.remove('flex');
+}
+
+function deleteRoute(id) {
+  state.routes = state.routes.filter(r => r.id !== id);
+  state.buses = state.buses.filter(b => b.routeId !== id);
+  openRoutesPanel();
+  renderGrid();
+  updateUI();
+  showToast('Línea eliminada');
+}
+
+function openSettingsModal() {
+  const container = document.getElementById('modalContainer');
+  let html = `<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="panel p-5" style="width:380px; max-height:70vh; overflow-y:auto;">
+      <h2 class="font-display text-sm font-bold mb-4" style="color:var(--primary);">⚙️ AJUSTES DEL JUEGO</h2>
+      
+      <div class="mb-4">
+        <label class="text-xs font-bold mb-1 block opacity-70">🚦 Duración semáforo verde (segundos)</label>
+        <input type="number" id="semaforoDurationInput" min="1" max="10" value="${state.semaforoConfig.duration}" class="w-full px-2 py-1 rounded bg-white/10 text-xs text-white border border-white/20 focus:outline-none focus:border-white/40">
+      </div>
+
+      <div class="mb-4">
+        <label class="text-xs font-bold mb-1 block opacity-70">🎯 Máximo de multas antes de Game Over</label>
+        <input type="number" id="maxFinesInput" min="3" max="50" value="${state.maxFines}" class="w-full px-2 py-1 rounded bg-white/10 text-xs text-white border border-white/20 focus:outline-none focus:border-white/40">
+      </div>
+
+      <div class="mb-4">
+        <label class="text-xs font-bold mb-1 block opacity-70">📊 Severidad de multas: <span id="strictnessDisplay" style="color:var(--primary);">${state.strictness}%</span></label>
+        <input type="range" id="strictnessInput" min="0" max="200" value="${state.strictness}" class="w-full" oninput="document.getElementById('strictnessDisplay').textContent=this.value+'%'">
+      </div>
+
+      <div class="mb-4">
+        <label class="text-xs font-bold mb-1 block opacity-70">🚗 Nivel de congestión: <span id="congestionDisplay" style="color:var(--primary);">${state.congestionLevel}</span></label>
+        <input type="range" id="congestionInput" min="1" max="10" value="${state.congestionLevel}" class="w-full" oninput="document.getElementById('congestionDisplay').textContent=this.value">
+      </div>
+
+      <div class="border-t border-white/10 my-4 pt-4">
+        <p class="text-xs font-bold opacity-70 mb-2">📈 Estadísticas actuales:</p>
+        <div class="text-[10px] space-y-1 opacity-60">
+          <p>• Dinero: <span style="color:var(--primary);">${state.money.toLocaleString('es')}€</span></p>
+          <p>• Día: ${state.day} · Hora: ${Math.floor(state.hour)}h</p>
+          <p>• Clima: ${state.weather}</p>
+          <p>• Multas: ${state.fineCount}/${state.maxFines}</p>
+          <p>• Buses: ${state.buses.length}</p>
+          <p>• Pasajeros totales: ${state.totalPassengers.toLocaleString('es')}</p>
+          <p>• Instalaciones: ${Object.keys(state.pois).length}</p>
+        </div>
+      </div>
+
+      <button onclick="saveSettings()" class="w-full mt-4 toolbar-btn justify-center" style="background:rgba(0,200,150,0.2); border-color:var(--primary);">
+        💾 Guardar cambios
+      </button>
+      <button onclick="closeModal()" class="mt-2 text-xs opacity-50 hover:opacity-100">Cerrar</button>
+    </div></div>`;
+  container.innerHTML = html;
+}
+
+function saveSettings() {
+  const newDuration = parseInt(document.getElementById('semaforoDurationInput').value) || state.semaforoConfig.duration;
+  const newMaxFines = parseInt(document.getElementById('maxFinesInput').value) || state.maxFines;
+  const newStrictness = parseInt(document.getElementById('strictnessInput').value) || state.strictness;
+  const newCongestion = parseInt(document.getElementById('congestionInput').value) || state.congestionLevel;
+
+  state.semaforoConfig.duration = newDuration;
+  state.maxFines = newMaxFines;
+  state.strictness = newStrictness;
+  state.congestionLevel = newCongestion;
+
+  window.elementSdk.setConfig({
+    semaforo_duration: newDuration,
+    max_fines: newMaxFines,
+    strictness: newStrictness,
+    congestion_level: newCongestion
+  });
+
+  showToast('⚙️ Ajustes guardados');
+  closeModal();
+}
+
+// ==================== TOAST ====================
+function showToast(msg) {
+  const c = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 2500);
+}
+
+function setStatus(msg) {
+  document.getElementById('statusBar').textContent = msg;
+}
+
+// ==================== KEYBOARD ====================
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && state.routeCreating) { finishRoute(); setTool(null); }
+  if (e.key === 'Escape') { state.tool = null; state.routeCreating = null; setTool(null); renderGrid(); }
+});
+
+// ==================== ELEMENT SDK ====================
+const defaultConfig = {
+  game_title: 'VITRASA CITY BUILDER',
+  background_color: '#1a1e2e',
+  surface_color: '#252a3a',
+  text_color: '#e8eaf0',
+  primary_color: '#00c896',
+  secondary_color: '#3b82f6',
+  font_family: 'Orbitron',
+  font_size: 14,
+  semaforo_duration: 3,
+  max_fines: 10,
+  strictness: 100,
+  congestion_level: 5,
+  dark_mode: 'true'
+};
+
+function applyConfig(config) {
+  const bg = config.background_color || defaultConfig.background_color;
+  const sf = config.surface_color || defaultConfig.surface_color;
+  const tx = config.text_color || defaultConfig.text_color;
+  const pr = config.primary_color || defaultConfig.primary_color;
+  const sc = config.secondary_color || defaultConfig.secondary_color;
+  const ff = config.font_family || defaultConfig.font_family;
+  const fs = config.font_size || defaultConfig.font_size;
+  const sd = parseInt(config.semaforo_duration) || defaultConfig.semaforo_duration;
+  const mf = parseInt(config.max_fines) || defaultConfig.max_fines;
+  const strict = parseInt(config.strictness) || defaultConfig.strictness;
+  const cong = parseInt(config.congestion_level) || defaultConfig.congestion_level;
+  const dm = config.dark_mode === 'false' ? false : true;
+
+  document.documentElement.style.setProperty('--bg', bg);
+  document.documentElement.style.setProperty('--surface', sf);
+  document.documentElement.style.setProperty('--text', tx);
+  document.documentElement.style.setProperty('--primary', pr);
+  document.documentElement.style.setProperty('--secondary', sc);
+
+  document.body.style.color = tx;
+  document.body.style.background = bg;
+
+  const title = document.getElementById('gameTitle');
+  title.textContent = config.game_title || defaultConfig.game_title;
+  title.style.color = pr;
+  title.style.fontFamily = `${ff}, monospace`;
+  title.style.fontSize = `${fs}px`;
+
+  document.querySelectorAll('.font-display').forEach(el => {
+    el.style.fontFamily = `${ff}, monospace`;
+  });
+
+  state.semaforoConfig.duration = sd;
+  state.maxFines = mf;
+  state.strictness = strict;
+  state.congestionLevel = cong;
+  
+  if (state.darkMode !== dm) {
+    state.darkMode = dm;
+    const body = document.body;
+    if (state.darkMode) {
+      body.classList.remove('light-mode');
+    } else {
+      body.classList.add('light-mode');
+    }
+    renderGrid();
+  }
+}
+
+window.elementSdk.init({
+  defaultConfig,
+  onConfigChange: async (config) => applyConfig(config),
+  mapToCapabilities: (config) => ({
+    recolorables: [
+      { get: () => config.background_color || defaultConfig.background_color, set: v => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+      { get: () => config.surface_color || defaultConfig.surface_color, set: v => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+      { get: () => config.text_color || defaultConfig.text_color, set: v => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+      { get: () => config.primary_color || defaultConfig.primary_color, set: v => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); } },
+      { get: () => config.secondary_color || defaultConfig.secondary_color, set: v => { config.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); } },
+    ],
+    borderables: [],
+    fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: v => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+    fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: v => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } },
+  }),
+  mapToEditPanelValues: (config) => new Map([
+    ['game_title', config.game_title || defaultConfig.game_title],
+    ['semaforo_duration', (config.semaforo_duration || defaultConfig.semaforo_duration).toString()],
+    ['max_fines', (config.max_fines || defaultConfig.max_fines).toString()],
+    ['strictness', (config.strictness || defaultConfig.strictness).toString()],
+    ['dark_mode', config.dark_mode || defaultConfig.dark_mode],
+  ])
+});
+
+// ==================== START ====================
+const savedTheme = localStorage.getItem('vitrasa-theme');
+if (savedTheme === 'light') {
+  state.darkMode = false;
+  document.body.classList.add('light-mode');
+}
+
+initGrid();
+startSim();
+lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ecc443323f4ecb0',t:'MTc3NjI2OTkwOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
